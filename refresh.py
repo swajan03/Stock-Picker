@@ -1,4 +1,4 @@
-"""Daily refresh: downloads Nifty 50 data from Yahoo Finance and writes data.json.
+"""Daily refresh: downloads Nifty 50 data (NSE and BSE) from Yahoo Finance and writes data.json.
 To change the stock list, edit TICKERS below (NSE symbols, without .NS)."""
 import json, time, datetime
 import yfinance as yf
@@ -11,37 +11,51 @@ TICKERS = ["ADANIENT","ADANIPORTS","APOLLOHOSP","ASIANPAINT","AXISBANK","BAJAJ-A
 "TATASTEEL","TCS","TECHM","TITAN","TRENT","ULTRACEMCO","WIPRO"]
 
 def bars(df, n):
-    df = df.dropna(subset=["Open", "High", "Low", "Close"])
-    return [[round(float(r.Open), 2), round(float(r.High), 2), round(float(r.Low), 2), round(float(r.Close), 2)]
-            for r in df.itertuples()][-n:]
+    df = df.dropna(subset=["Open", "High", "Low", "Close"]).fillna({"Volume": 0})
+    return [[round(float(r.Open), 2), round(float(r.High), 2), round(float(r.Low), 2),
+             round(float(r.Close), 2), int(r.Volume)] for r in df.itertuples()][-n:]
 
-stocks = []
-for t in TICKERS:
+def get(symbol):
     try:
-        tk = yf.Ticker(t + ".NS")
-        info = tk.info
+        tk = yf.Ticker(symbol)
         d = bars(tk.history(period="2y", interval="1d"), 260)
         w = bars(tk.history(period="5y", interval="1wk"), 120)
         h = bars(tk.history(period="60d", interval="1h"), 200)
         if len(d) < 200 or len(w) < 30 or len(h) < 30:
-            print("skipped (not enough data):", t)
+            return None
+        return {"d": d, "w": w, "h": h}
+    except Exception as e:
+        print("  no data for", symbol, e)
+        return None
+
+stocks = []
+for t in TICKERS:
+    try:
+        info = yf.Ticker(t + ".NS").info
+        nse = get(t + ".NS")
+        bse = get(t + ".BO")
+        if not nse and not bse:
+            print("skipped:", t)
             continue
         sector = info.get("sector") or "Other"
         bank = sector == "Financial Services"
-        stocks.append({
+        price = (nse or bse)["d"][-1][3]
+        rec = {
             "s": t,
             "n": info.get("shortName") or t,
             "sec": sector,
-            "p": d[-1][3],
+            "p": price,
             "pe": round(info.get("trailingPE") or 99, 1),
             "pb": round(info.get("priceToBook") or 0, 1),
             "roe": round((info.get("returnOnEquity") or 0) * 100, 1),
             "de": None if bank else round((info.get("debtToEquity") or 0) / 100, 2),
             "pg": round((info.get("earningsGrowth") or 0) * 100, 1),
             "dy": round((info.get("trailingAnnualDividendYield") or 0) * 100, 2),
-            "d": d, "w": w, "h": h,
-        })
-        print("ok:", t)
+        }
+        if nse: rec["nse"] = nse
+        if bse: rec["bse"] = bse
+        stocks.append(rec)
+        print("ok:", t, "NSE" if nse else "-", "BSE" if bse else "-")
     except Exception as e:
         print("skipped:", t, e)
     time.sleep(0.5)

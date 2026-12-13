@@ -5,6 +5,13 @@
 <title>Nifty Learner: stock analysis for learning</title>
 <meta name="claude:search" content="A learning tool for analysing large Indian stocks from the Nifty 50. Shows a ranked list with fundamental and technical scores, and a detail page with a price chart, moving averages, RSI, MACD and plain-English explanations. Uses illustrative sample data. Similar to a stock screener.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2238">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nifty Learner">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap">
 <style>
 :root{--bg:#eef2f6;--card:#fff;--ink:#0f2238;--mute:#5b6b7e;--line:#d5dde6;--acc:#0e7c86;--up:#1f8a4c;--dn:#c0392b;--am:#b7791f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -44,13 +51,19 @@ svg{width:100%;height:auto;display:block}
 .tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;font-weight:600}.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}b.g,b.r,b.a{font-weight:700}
 .zoom{cursor:zoom-in}
 .rw{display:flex;gap:8px;align-items:stretch;margin-bottom:8px}.rw .row{flex:1;margin-bottom:0;min-width:0}.star{flex:0 0 46px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:20px;cursor:pointer;color:var(--am)}.star[data-rm]{color:var(--mute);font-size:16px}
-.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}thead th{font-size:12px;color:var(--mute);border-top:0}th[scope=row],thead th:first-child{text-align:left;position:sticky;left:0;background:var(--card);font-weight:600}td.best{color:var(--up);font-weight:700}.zoom:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}thead th{font-size:12px;color:var(--mute);border-top:0}th[scope=row],thead th:first-child{text-align:left;position:sticky;left:0;background:var(--card);font-weight:600}td.best{color:var(--up);font-weight:700}
+header{flex-wrap:wrap}.hd{display:flex;gap:8px;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;background:var(--card);padding:7px 12px;cursor:pointer;font-weight:700}.seg button.on{background:var(--ink);color:var(--bg)}
+details.card summary{cursor:pointer;font-weight:700}ol{margin:8px 0 0;padding-left:20px}ol li{margin:4px 0}
+input[type=number]{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}label{font-size:12px;color:var(--mute);display:block;margin-bottom:2px}
+.pnl h3{font-size:13px;margin:10px 0 2px;color:var(--mute);font-weight:600}.zoom:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
 .cw{position:fixed;inset:0;z-index:50;background:var(--bg);color:var(--ink);overflow:auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header><div><h1>Nifty Learner</h1><p class="sub">Learn to read stocks, step by step</p></div><button class="ghost" id="th" aria-label="Switch light or dark mode">Dark</button></header>
+<header><div><h1>Nifty Learner</h1><p class="sub">Learn to read stocks, step by step</p></div><div class="hd"><div class="seg" role="group" aria-label="Exchange"><button data-ex="nse" class="on">NSE</button><button data-ex="bse">BSE</button></div><button class="ghost" id="th" aria-label="Switch light or dark mode">Dark</button></div></header>
 <nav class="nav" id="nav"></nav><div id="app"></div>
 </div>
 <script>
@@ -92,8 +105,8 @@ if(a50>a200){t+=20;tr.push("50-day average is above the 200-day average (bullish
 if(R>=40&&R<=65){t+=25;tr.push("RSI "+R.toFixed(0)+" is in a healthy zone")}else if(R<30){t+=20;tr.push("RSI "+R.toFixed(0)+" is oversold, a bounce is possible")}else if(R>70){t+=8;tr.push("RSI "+R.toFixed(0)+" is overbought, may cool off")}else{t+=15;tr.push("RSI "+R.toFixed(0)+" is neutral")}
 if(mh>0){t+=25;tr.push("MACD is above its signal line (momentum rising)")}else{t+=8;tr.push("MACD is below its signal line (momentum fading)")}
 return{px:px,s50:s50,s200:s200,rsi:R,mh:mh,a50:a50,a200:a200,f:f,fr:fr,t:t,tr:tr}}
-function prep(){DATA.stocks.forEach(function(s){s.id=s.s.replace(/[^A-Za-z0-9]/g,"-");if(!s.d){s.d=series(s,260,.03,"d");s.w=series(s,120,.06,"w");s.h=series(s,200,.008,"h")}s.X={};["d","w","h"].forEach(function(t){var z=s[t];if(typeof z[0]==="number"){z=mk(s,z,t);s.syn=1}s.X[t]=z;s[t]=z.map(function(b){return b[3]})});s.p=s.d[s.d.length-1];s.a=analyse(s)})}
-function mk(s,c,t){var r=rng(s.s+t+"o"),v={d:.012,w:.025,h:.004}[t];return c.map(function(x,i){var o=i?c[i-1]:x*(1-v/2);return[o,Math.max(o,x)*(1+r()*v/2),Math.min(o,x)*(1-r()*v/2),x]})}
+function prep(){DATA.stocks=ALL.filter(function(s){return s[EX]});DATA.stocks.forEach(function(s){s.id=s.s.replace(/[^A-Za-z0-9]/g,"-");s.syn=0;s.X={};["d","w","h"].forEach(function(t){var z=s[EX][t];if(typeof z[0]==="number"){z=mk(s,z,t);s.syn=1}s.X[t]=z;s[t]=z.map(function(b){return b[3]})});s.p=s.d[s.d.length-1];s.a=analyse(s);s.i=ind(s);tech(s)})}
+function mk(s,c,t){var r=rng(s.s+t+"o"),v={d:.012,w:.025,h:.004}[t];return c.map(function(x,i){var o=i?c[i-1]:x*(1-v/2);return[o,Math.max(o,x)*(1+r()*v/2),Math.min(o,x)*(1-r()*v/2),x,Math.round(1e6*{d:1,w:5,h:.15}[t]*(.6+r()*.8)*(1+Math.abs(x/o-1)*25))]})}
 function cls(x){return x>=65?"g":x>=40?"a":"r"}
 function badge(x){return'<span class="b '+cls(x)+'">'+x+'</span>'}
 function fmt(x){return Number(x).toLocaleString("en-IN",{maximumFractionDigits:0})}
@@ -102,7 +115,7 @@ function home(){
 var secs=["All"].concat(Array.from(new Set(DATA.stocks.map(function(s){return s.sec}))).sort());
 var list=DATA.stocks.filter(function(s){return(sec==="All"||s.sec===sec)&&(s.n+s.s).toLowerCase().indexOf(q.toLowerCase())>-1});
 list.sort(function(x,y){return sort==="f"?y.a.f-x.a.f:sort==="t"?y.a.t-x.a.t:(y.a.f+y.a.t)-(x.a.f+x.a.t)});
-var h='<div class="note">'+DATA.asOf+'. A learning tool, not investment advice. Scores are simple rules so you can see how each metric counts.</div>';
+var h='<details class="card" style="margin-bottom:12px"><summary>New here? How to use this app</summary><ol><li>Browse the list. Tap a stock to see its scores, indicators and patterns.</li><li>Tap the chart on a stock page to open candlesticks. Switch between 1 hour, daily and weekly.</li><li>Tap the star to add stocks to My picks, then open My picks to see which one ranks best.</li><li>Choose NSE or BSE at the top right.</li></ol></details><div class="note">'+DATA.asOf+'. A learning tool, not investment advice. Scores are simple rules so you can see how each metric counts.</div>';
 h+='<div class="bar"><input id="q" placeholder="Search a company" value="'+q+'" aria-label="Search"><select id="sec" aria-label="Sector">'+secs.map(function(x){return'<option'+(x===sec?' selected':'')+'>'+x+'</option>'}).join("")+'</select><select id="so" aria-label="Sort"><option value="f"'+(sort==="f"?" selected":"")+'>Best fundamentals</option><option value="t"'+(sort==="t"?" selected":"")+'>Best trend</option><option value="b"'+(sort==="b"?" selected":"")+'>Best overall</option></select></div>';
 h+='<div class="sub" style="margin:0 0 8px">Left badge: fundamentals. Right badge: technicals. Green 65+, amber 40 to 64, red below 40. Tap the star to add a stock to My picks.</div>';
 if(!list.length)h+='<div class="card">No stock matches. Clear the search or pick All sectors.</div>';
@@ -119,7 +132,7 @@ var h='<a class="back" href="#">Back to all stocks</a><div class="card full" sty
 h+='<div class="card full"><h2>Price, last 200 days</h2><div class="zoom" role="button" tabindex="0" data-zoom="'+s.id+'|d" aria-label="Open candlestick chart">'+chart(s)+'</div><div class="sub">Tap the chart to open candlesticks and other timeframes.</div></div>';
 h+='<div class="card"><h2>Fundamentals <span class="'+cls(A.f)+'">'+A.f+'/100</span></h2>'+met("pe","P/E ratio",s.pe)+met("pb","P/B ratio",s.pb)+met("roe","Return on equity",s.roe+"%")+met("de","Debt to equity",s.de===null?"n/a":s.de)+met("pg","Profit growth",s.pg+"%")+met("dy","Dividend yield",s.dy+"%")+'<h2 style="margin-top:12px">Why this score</h2><ul>'+A.fr.map(function(x){return'<li>'+x+'</li>'}).join("")+'</ul></div>';
 h+='<div class="card"><h2>Technicals <span class="'+cls(A.t)+'">'+A.t+'/100</span></h2><div class="m"><div>50-day average<small>Average closing price of the last 50 days. Shows the medium-term trend.</small></div><div class="v">₹'+fmt(A.a50)+'</div></div><div class="m"><div>200-day average<small>The long-term trend line. Price above it is a sign of strength.</small></div><div class="v">₹'+fmt(A.a200)+'</div></div><div class="m"><div>RSI (14 days)<small>Speed of recent moves from 0 to 100. Under 30 is oversold, over 70 is overbought.</small></div><div class="v">'+A.rsi.toFixed(0)+'</div></div><div class="m"><div>MACD vs signal<small>Positive means short-term momentum is stronger than the recent past.</small></div><div class="v">'+(A.mh>0?"Positive":"Negative")+'</div></div><h2 style="margin-top:12px">Why this score</h2><ul>'+A.tr.map(function(x){return'<li>'+x+'</li>'}).join("")+'</ul></div></div>';
-h+='<div class="note" style="margin-top:12px">Sample data for learning. Not investment advice.</div>';
+h+='<div class="grid" style="margin-top:12px">'+indCards(s)+'</div>';h+='<div class="note" style="margin-top:12px">'+DATA.asOf+'. Not investment advice.</div>';
 return h}
 var lvStock=null,tf="d",TFN={h:"1 hour",d:"Daily",w:"Weekly"},TFK={h:6,d:5,w:3},WN={h:120,d:120,w:80};
 function pivots(a,k){var H=[],L=[];for(var i=k;i<a.length-k;i++){var hi=true,lo=true;for(var j=i-k;j<=i+k;j++){if(a[j]>a[i])hi=false;if(a[j]<a[i])lo=false}if(hi)H.push(i);if(lo)L.push(i)}return{H:H,L:L}}
@@ -131,7 +144,7 @@ if(H.length>1&&L.length>1){var hh=a[H[H.length-1]]>a[H[H.length-2]],hl=a[L[L.len
 if(hh&&hl)o.push({t:"Uptrend",b:1,g:[tl(L),tl(H),{k:"t",a:[L[L.length-2],a[L[L.length-2]]],s:"Uptrend",dy:16}],e:"The last two swing highs and the last two swing lows are each higher than the one before. That is the basic shape of an uptrend."});
 else if(!hh&&!hl)o.push({t:"Downtrend",b:-1,g:[tl(L),tl(H),{k:"t",a:[H[H.length-2],a[H[H.length-2]]],s:"Downtrend",dy:-8}],e:"The last two swing highs and the last two swing lows are each lower than the one before. That is the basic shape of a downtrend."})}
 if(H.length>1){i1=H[H.length-2];i2=H[H.length-1];x=a[i1];y=a[i2];m=Math.min.apply(null,a.slice(i1,i2+1));if(Math.abs(x-y)/x<.02&&n-i2<=40&&m<Math.min(x,y)*.96&&last<y)o.push({t:"Possible double top",b:-1,g:[{k:"d",a:[i1,x]},{k:"d",a:[i2,y]},{k:"l",a:[i1,m],b:[n-1,m]},{k:"t",a:[i2,y],s:"Double top",dy:-10}],e:"Price failed twice at about the same high, with a dip in between. If it falls below that dip, the move up may be over."})}
-if(L.length>1){i1=L[L.length-2];i2=L[L.length-1];x=a[i1];y=a[i2];m=Math.max.apply(null,a.slice(i1,i2+1));if(Math.abs(x-y)/x<.02&&n-i2<=40&&m>Math.max(x,y)*1.04&&last>y)o.push({t:"Possible double bottom",b:1,g:[{k:"d",a:[i1,x]},{k:"d",a:[i2,y]},{k:"l",a:[i1,m],b:[n-1,m]},{k:"t",a:[i2,y],s:"Double bottom",dy:18}],e:"Price held twice at about the same low, with a bounce in between. If it rises above that bounce, the fall may be over."})}
+if(0&&L.length>1){i1=L[L.length-2];i2=L[L.length-1];x=a[i1];y=a[i2];m=Math.max.apply(null,a.slice(i1,i2+1));if(Math.abs(x-y)/x<.02&&n-i2<=40&&m>Math.max(x,y)*1.04&&last>y)o.push({t:"Possible double bottom",b:1,g:[{k:"d",a:[i1,x]},{k:"d",a:[i2,y]},{k:"l",a:[i1,m],b:[n-1,m]},{k:"t",a:[i2,y],s:"Double bottom",dy:18}],e:"Price held twice at about the same low, with a bounce in between. If it rises above that bounce, the fall may be over."})}
 if(!o.length){var s30=a.slice(-30);if((Math.max.apply(null,s30)-Math.min.apply(null,s30))/last<.08)o.push({t:"Sideways range",b:0,g:[{k:"l",a:[n-s30.length,Math.max.apply(null,s30)],b:[n-1,Math.max.apply(null,s30)]},{k:"l",a:[n-s30.length,Math.min.apply(null,s30)],b:[n-1,Math.min.apply(null,s30)]},{k:"t",a:[n-s30.length,Math.max.apply(null,s30)],s:"Sideways range",dy:-8}],e:"Price has stayed in a narrow band. A move out of the band, up or down, often sets the next direction."})}
 return o}
 function lchart(a,pv,lv,N){var p=a.slice(-N),off=a.length-N,ln=lv.sup.concat(lv.res),all=p.concat(ln.map(function(c){return c.m})),lo=Math.min.apply(null,all),hi=Math.max.apply(null,all),X=function(i){return i/(N-1)*540},Y=function(v){return 195-(v-lo)/(hi-lo)*180};
@@ -143,7 +156,7 @@ function navs(id){var L=[["","Stocks",id!=="levels"&&id!=="picks"],["levels","Le
 function pc(b){return b>0?"g":b<0?"r":"a"}
 function levels(){
 var s=DATA.stocks.filter(function(x){return x.id===lvStock})[0]||DATA.stocks[0];lvStock=s.id;
-var a=s[tf].slice(-WN[tf]),k=TFK[tf],pv=pivots(a,k),last=a[a.length-1],lv=levelsOf(a,pv,last),pt=patterns(a,k);
+var a=s[tf].slice(-WN[tf]),k=TFK[tf],pv=pivots(a,k),last=a[a.length-1],lv=levelsOf(a,pv,last),pt=pats(s,tf);
 function lrow(c,r){var d=(c.m/last-1)*100;return'<div class="m"><div>₹'+fmt(c.m)+'<small>Touched '+c.n+(c.n>1?' times':' time')+'. The more touches, the stronger the level.</small></div><div class="v '+(r?"r":"g")+'">'+(d>0?"+":"")+d.toFixed(1)+'%</div></div>'}
 var h='<div class="note">'+DATA.asOf+'. Levels and patterns come from simple rules on closing prices. Use them to learn, not as a signal to trade.</div>';
 h+='<div class="bar"><select id="ls" aria-label="Choose a stock">'+DATA.stocks.map(function(x){return'<option value="'+x.id+'"'+(x.id===s.id?" selected":"")+'>'+x.n+'</option>'}).join("")+'</select></div>';
@@ -151,11 +164,11 @@ h+='<div class="tabs">'+["h","d","w"].map(function(t){return'<button data-tf="'+
 h+='<div class="card full"><h2>'+s.n+', '+TFN[tf]+' chart</h2>'+'<div class="zoom" role="button" tabindex="0" data-zoom="'+s.id+'|'+tf+'" aria-label="Open candlestick chart">'+lchart(a,pv,lv,Math.min(a.length,tf==="w"?80:120))+'</div><div class="sub">Tap the chart to open it as candlesticks with patterns marked.</div>'+'<div class="lg"><span class="r">Resistance: price struggled to rise past</span><span class="g">Support: price tended to bounce</span><span>Dots: swing highs and lows</span></div></div>';
 h+='<div class="card"><h2>Key levels</h2>'+(lv.res.length?lv.res.slice().reverse().map(function(c){return lrow(c,1)}).join(""):'<div class="sub">No resistance above. Price is at the top of this window.</div>')+(lv.sup.length?lv.sup.map(function(c){return lrow(c,0)}).join(""):'<div class="sub">No support below. Price is at the bottom of this window.</div>')+'</div>';
 h+='<div class="card"><h2>Patterns on this timeframe</h2>'+(pt.length?pt.map(function(p){return'<div class="m"><div><b class="'+pc(p.b)+'">'+p.t+'</b><small>'+p.e+'</small></div></div>'}).join(""):'<div class="sub">No clear pattern here. That is normal, most of the time there is none.</div>')+'</div>';
-var sc=DATA.stocks.map(function(x){return{x:x,p:patterns(x[tf].slice(-WN[tf]),k).filter(function(p){return p.b!==0})}}).filter(function(r){return r.p.length});
+var sc=DATA.stocks.map(function(x){return{x:x,p:pats(x,tf).filter(function(p){return p.b!==0||p.w})}}).filter(function(r){return r.p.length});
 h+='<div class="card full"><h2>Scanner: '+TFN[tf]+' signals in all stocks</h2>'+(sc.length?sc.map(function(r){return'<a class="row" href="#levels" data-id="'+r.x.id+'"><div class="nm"><b>'+r.x.n+'</b><span>'+r.x.sec+'</span></div><div class="px">₹'+fmt(r.x.p)+'</div><div class="badges" style="flex-wrap:wrap;justify-content:flex-end">'+r.p.map(function(p){return'<span class="b '+pc(p.b)+'">'+p.t+'</span>'}).join("")+'</div></a>'}).join(""):'<div class="sub">No stock shows a clear signal on this timeframe right now.</div>')+'</div></div>';
 return h}
 var cwS=null,cwT="d";
-function cchart(B,lv,pt){
+function cchart(B,lv,pt,M){
 var n=B.length,H=330,pw=548,cw=pw/n,hi=-1e9,lo=1e9,ln=lv.sup.concat(lv.res),bw=Math.max(1,cw*.65);
 B.forEach(function(b){if(b[1]>hi)hi=b[1];if(b[2]<lo)lo=b[2]});
 ln.forEach(function(c){if(c.m>hi)hi=c.m;if(c.m<lo)lo=c.m});
@@ -164,6 +177,7 @@ var X=function(i){return(i+.5)*cw},Y=function(v){return 8+(hi-v)/(hi-lo)*(H-16)}
 var s='<svg id="cs" viewBox="0 0 600 '+H+'" role="img" aria-label="Candlestick chart with patterns marked"><defs><clipPath id="cp"><rect x="0" y="0" width="'+pw+'" height="'+H+'"/></clipPath></defs>';
 for(var g=0;g<=4;g++){var v=lo+(hi-lo)*g/4,y=Y(v);s+='<line x1="0" x2="'+pw+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="var(--line)"/><text x="3" y="'+(y-3).toFixed(1)+'" font-size="11" fill="var(--mute)">'+f(v)+'</text>'}
 B.forEach(function(b,i){var c=b[3]>=b[0]?"var(--up)":"var(--dn)",x=X(i),yt=Y(Math.max(b[0],b[3])),yb=Y(Math.min(b[0],b[3]));s+='<line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+Y(b[1]).toFixed(1)+'" y2="'+Y(b[2]).toFixed(1)+'" stroke="'+c+'"/><rect x="'+(x-bw/2).toFixed(1)+'" y="'+yt.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(1,yb-yt).toFixed(1)+'" fill="'+c+'"/>'});
+if(M)[[M.a,"var(--acc)"],[M.b,"var(--am)"]].forEach(function(q){var d="",st=0;q[0].forEach(function(v,i){if(v===null||v===undefined)return;d+=(st?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1);st=1});s+='<path d="'+d+'" fill="none" stroke="'+q[1]+'" stroke-width="1.6"/>'});
 ln.forEach(function(c){var col=c.m>B[n-1][3]?"var(--dn)":"var(--up)",y=Y(c.m);s+='<line x1="0" x2="'+pw+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="'+col+'" stroke-width="1.2" stroke-dasharray="6 4"/><text x="'+(pw+4)+'" y="'+(y+4).toFixed(1)+'" font-size="12" fill="'+col+'">'+f(c.m)+'</text>'});
 s+='<g clip-path="url(#cp)">';
 pt.forEach(function(p){var col=C(p.b);(p.g||[]).forEach(function(q){var x=X(q.a[0]),y=Y(q.a[1]);
@@ -175,10 +189,10 @@ function closeCw(){document.getElementById("cw").hidden=true;document.body.style
 function openCw(id,t){cwS=id;cwT=t;document.getElementById("cw").hidden=false;document.body.style.overflow="hidden";drawCw();document.getElementById("cx").focus()}
 function drawCw(){
 var s=DATA.stocks.filter(function(x){return x.id===cwS})[0];if(!s)return;
-var B=s.X[cwT].slice(-WN[cwT]),a=B.map(function(b){return b[3]}),k=TFK[cwT],lv=levelsOf(a,pivots(a,k),a[a.length-1]),pt=patterns(a,k),el=document.getElementById("cw");
-var h='<div class="wrap"><header><div><h2 style="font-size:20px;margin:0">'+s.n+'</h2><p class="sub">'+s.s+' \u00b7 \u20b9'+fmt(s.p)+'</p></div><button class="ghost" id="cx">Close</button></header>';
+var FU=s.X[cwT],N=WN[cwT],B=FU.slice(-N),a=B.map(function(b){return b[3]}),k=TFK[cwT],lv=levelsOf(a,pivots(a,k),a[a.length-1]),pt=pats(s,cwT),el=document.getElementById("cw"),fc=FU.map(function(b){return b[3]}),M={a:sma(fc,20).slice(-N),b:sma(fc,50).slice(-N)},RSf=rsiS(fc).slice(-N),AT=atrS(FU),atv=AT[AT.length-1],hvv=B[B.length-1].length>4&&avg(B.map(function(b){return b[4]}))>0;
+var h='<div class="wrap"><header><div><h2 style="font-size:20px;margin:0">'+s.n+'</h2><p class="sub">'+s.s+' ('+EX.toUpperCase()+') \u00b7 \u20b9'+fmt(s.p)+' \u00b7 ATR(14) '+(atv?'\u20b9'+fmt(atv)+' ('+(atv/a[a.length-1]*100).toFixed(1)+'%)':'n/a')+'</p></div><button class="ghost" id="cx">Close</button></header>';
 h+='<div class="tabs">'+["h","d","w"].map(function(t){return'<button data-ct="'+t+'" class="'+(t===cwT?"on":"")+'">'+TFN[t]+'</button>'}).join("")+'</div>';
-h+='<div class="card"><div id="ohlc" class="sub" style="min-height:20px;margin-bottom:6px"></div>'+cchart(B,lv,pt)+'<div class="lg"><span class="g">Green: closed higher</span><span class="r">Red: closed lower</span><span>Dashed: support and resistance</span><span>Solid colour: pattern</span></div></div>';
+h+='<div class="card"><div id="ohlc" class="sub" style="min-height:20px;margin-bottom:6px"></div>'+cchart(B,lv,pt,M)+'<div class="lg"><span class="g">Green: closed higher</span><span class="r">Red: closed lower</span><span style="color:var(--acc)">Teal line: 20-bar average</span><span style="color:var(--am)">Amber line: 50-bar average</span><span>Dashed: support and resistance</span><span>Solid colour: pattern</span></div><div class="pnl"><h3>Volume (bars) and its 20-bar average (line)</h3>'+(hvv?vpanel(B,sma(FU.map(function(b){return b[4]}),20).slice(-N)):'<div class="sub">Volume data is not available yet. Run the refresh to load it.</div>')+'<h3>RSI (14)</h3>'+rpanel(RSf)+'</div></div>';
 h+='<div class="card" style="margin-top:12px"><h2>Patterns found, '+TFN[cwT]+'</h2>'+(pt.length?pt.map(function(p){return'<div class="m"><div><b class="'+pc(p.b)+'">'+p.t+'</b><small>'+p.e+'</small></div></div>'}).join(""):'<div class="sub">No clear pattern on this timeframe. That is normal, most of the time there is none.</div>')+'<div class="sub" style="margin-top:8px">Based on closing prices of the last '+B.length+' candles. '+(s.syn?"Candles here are estimated from closing prices, not real. Run the refresh again for real candles. ":"")+'For learning, not trading advice.</div></div></div>';
 el.innerHTML=h;
 document.getElementById("cx").onclick=closeCw;
@@ -200,7 +214,7 @@ function starBtn(s){var on=inList(s.id);return'<button class="star" data-pick="'
 function upd(b){var on=inList(b.dataset.pick);b.setAttribute("aria-pressed",on);b.textContent=b.classList.contains("star")?(on?"\u2605":"\u2606"):(on?"Remove from my list":"Add to my list")}
 function cautions(s){var c=[],A=s.a;if(s.pe>=35)c.push("Expensive valuation: P/E of "+s.pe);if(s.roe<12)c.push("Low return on equity: "+s.roe+"%");if(s.de!==null&&s.de>=1.5)c.push("High debt: debt to equity of "+s.de);if(s.pg<=0)c.push("Profit is shrinking");if(A.rsi>70)c.push("RSI of "+A.rsi.toFixed(0)+" is overbought, price may cool off");if(s.p<A.a200)c.push("Price is below its 200-day average");if(A.mh<=0)c.push("MACD shows fading momentum");return c}
 function ptable(L){
-var rows=[["Combined score",cs,1],["Fundamental score",function(s){return s.a.f},1],["Technical score",function(s){return s.a.t},1],["P/E ratio",function(s){return s.pe},-1],["Return on equity",function(s){return s.roe},1,"%"],["Debt to equity",function(s){return s.de},-1],["Profit growth",function(s){return s.pg},1,"%"],["Dividend yield",function(s){return s.dy},1,"%"],["RSI (14)",function(s){return s.a.rsi},0],["Price vs 200-day",function(s){return s.p>s.a.a200?"Above":"Below"},0],["MACD",function(s){return s.a.mh>0?"Positive":"Negative"},0],["Daily patterns",function(s){var q=patterns(s.d.slice(-WN.d),TFK.d).filter(function(p){return p.b!==0}).map(function(p){return p.t});return q.length?q.join(", "):"None"},0]];
+var rows=[["Combined score",cs,1],["Fundamental score",function(s){return s.a.f},1],["Technical score",function(s){return s.a.t},1],["P/E ratio",function(s){return s.pe},-1],["Return on equity",function(s){return s.roe},1,"%"],["Debt to equity",function(s){return s.de},-1],["Profit growth",function(s){return s.pg},1,"%"],["Dividend yield",function(s){return s.dy},1,"%"],["RSI (14)",function(s){return s.a.rsi},0],["Short-term trend (20/50-day)",function(s){return s.p>s.i.m20&&s.i.m20>s.i.m50?"Strong":s.p>s.i.m50?"Mixed":"Weak"},0],["Volume vs 20-day average",function(s){return s.i.hv?+s.i.vr.toFixed(1):null},0,"x"],["ATR (% of price)",function(s){return +s.i.atrp.toFixed(1)},0,"%"],["Price vs 200-day",function(s){return s.p>s.a.a200?"Above":"Below"},0],["MACD",function(s){return s.a.mh>0?"Positive":"Negative"},0],["Daily patterns",function(s){var q=pats(s,"d").filter(function(p){return p.b!==0||p.w}).map(function(p){return p.t});return q.length?q.join(", "):"None"},0]];
 var h='<div class="tw"><table><thead><tr><th></th>'+L.map(function(s){return'<th>'+s.s+'</th>'}).join("")+'</tr></thead><tbody>';
 rows.forEach(function(r){var v=L.map(function(s){return r[1](s)}),nm=v.filter(function(x){return typeof x==="number"}),best=r[2]&&nm.length>1?(r[2]>0?Math.max.apply(null,nm):Math.min.apply(null,nm)):null;
 h+='<tr><th scope="row">'+r[0]+'</th>'+v.map(function(x){var t=x===null?"n/a":typeof x==="number"?(r[0]==="RSI (14)"?x.toFixed(0):x)+(r[3]||""):x;return'<td'+(best!==null&&x===best?' class="best"':'')+'>'+t+'</td>'}).join("")+'</tr>'});
@@ -229,11 +243,80 @@ pm.onchange=function(){pmode=this.value;save();rp()};
 if(pq)pq.onclick=function(){DATA.stocks.slice().sort(function(x,y){return y.a.f-x.a.f}).slice(0,5).forEach(function(s){if(!inList(s.id))MY.push(s.id)});save();rp()};
 if(pcl)pcl.onclick=function(){if(this.dataset.s){MY=[];save();rp()}else{this.dataset.s=1;this.textContent="Tap again to clear the list"}};
 document.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){togg(this.dataset.rm);rp()}})}
+var EX="nse",ALL=[];
+try{if(localStorage.getItem("nl_ex")==="bse")EX="bse"}catch(e){}
+function load(d){DATA={asOf:d.asOf,stocks:d.stocks};ALL=d.stocks;ALL.forEach(function(s){if(!s.nse&&!s.bse&&s.d)s.nse={d:s.d,w:s.w,h:s.h};if(!s.nse&&!s.bse){s.nse={d:series(s,260,.03,"dn"),w:series(s,120,.06,"wn"),h:series(s,200,.008,"hn")};s.bse={d:series(s,260,.03,"db"),w:series(s,120,.06,"wb"),h:series(s,200,.008,"hb")}}});prep()}
+function setEx(x){EX=x;try{localStorage.setItem("nl_ex",x)}catch(e){}closeCw();prep();document.querySelectorAll("[data-ex]").forEach(function(b){b.className=b.dataset.ex===EX?"on":""});render()}
+function avg(a){return a.reduce(function(x,y){return x+y},0)/a.length}
+function atrS(B){var n=14,a=[],s=0,i,tr;for(i=0;i<B.length;i++){tr=Math.max(B[i][1]-B[i][2],i?Math.abs(B[i][1]-B[i-1][3]):0,i?Math.abs(B[i][2]-B[i-1][3]):0);if(i<n){s+=tr;a.push(i===n-1?s/n:null)}else a.push((a[i-1]*(n-1)+tr)/n)}return a}
+function rsiS(c){var n=14,r=[],g=0,l=0,i,d;for(i=0;i<c.length;i++){r.push(null);if(!i)continue;d=c[i]-c[i-1];if(i<=n){if(d>0)g+=d;else l-=d;if(i===n){g/=n;l/=n;r[i]=l===0?100:100-100/(1+g/l)}}else{g=(g*(n-1)+(d>0?d:0))/n;l=(l*(n-1)+(d<0?-d:0))/n;r[i]=l===0?100:100-100/(1+g/l)}}return r}
+function divg(a,RS,k){var pv=pivots(a,k),n=a.length,H=pv.H.filter(function(i){return n-i<=60&&RS[i]!==null}),L=pv.L.filter(function(i){return n-i<=60&&RS[i]!==null}),x,y;
+if(L.length>1){x=L[L.length-2];y=L[L.length-1];if(a[y]<a[x]&&RS[y]>RS[x]+2)return{t:"Bullish RSI divergence",b:1,e:"Price made a lower low but RSI made a higher low. Selling momentum is fading, which can come before a turn up. Wait for price to confirm.",g:[{k:"l",a:[x,a[x]],b:[y,a[y]]},{k:"d",a:[x,a[x]]},{k:"d",a:[y,a[y]]},{k:"t",a:[y,a[y]],s:"RSI divergence",dy:18}]}}
+if(H.length>1){x=H[H.length-2];y=H[H.length-1];if(a[y]>a[x]&&RS[y]<RS[x]-2)return{t:"Bearish RSI divergence",b:-1,e:"Price made a higher high but RSI made a lower high. Buying momentum is fading, which can come before a pullback. Wait for price to confirm.",g:[{k:"l",a:[x,a[x]],b:[y,a[y]]},{k:"d",a:[x,a[x]]},{k:"d",a:[y,a[y]]},{k:"t",a:[y,a[y]],s:"RSI divergence",dy:-10}]}}
+return null}
+function ind(s){var B=s.X.d,c=s.d,n=c.length,m20=sma(c,20),m50=sma(c,50),RS=rsiS(c),hv=B[n-1].length>4&&avg(B.slice(-20).map(function(b){return b[4]}))>0,AT=atrS(B),o={m20:m20[n-1],m50:m50[n-1],atr:AT[n-1],hv:hv,rsi:RS[n-1],div:divg(c,RS,3)};o.atrp=o.atr/c[n-1]*100;
+if(hv){var v=B.map(function(b){return b[4]});o.vr=v[n-1]/avg(v.slice(-21,-1));o.vr5=avg(v.slice(-5))/avg(v.slice(-25,-5))}
+return o}
+function tech(s){var A=s.a,I=s.i,p=s.p,t=0,r=[],R=I.rsi,n=s.d.length;
+if(p>A.a200){t+=20;r.push("Price is above the 200-day average (long-term uptrend)")}else r.push("Price is below the 200-day average (long-term weakness)");
+if(A.a50>A.a200){t+=10;r.push("50-day average is above the 200-day average")}else r.push("50-day average is below the 200-day average");
+if(p>I.m20&&I.m20>I.m50){t+=20;r.push("Price is above the 20-day average and the 20-day is above the 50-day (strong short-term trend)")}else if(p>I.m50){t+=10;r.push("Price is above the 50-day average, but the short-term trend is mixed")}else r.push("Price is below the 50-day average (weak short-term trend)");
+if(R>=40&&R<=65){t+=20;r.push("RSI "+R.toFixed(0)+" is in a healthy zone")}else if(R>70){t+=8;r.push("RSI "+R.toFixed(0)+" is high, so price may cool off")}else if(R<30){t+=8;r.push("RSI "+R.toFixed(0)+" is low: momentum is weak, so wait for a sign of a turn")}else{t+=12;r.push("RSI "+R.toFixed(0)+" is neutral")}
+if(A.mh>0){t+=20;r.push("MACD is above its signal line (momentum rising)")}else{t+=6;r.push("MACD is below its signal line (momentum fading)")}
+if(I.hv){var up=p>=s.d[n-6];if(I.vr5>=1&&up){t+=10;r.push("Price is rising on above-average volume (healthy)")}else if(I.vr5>=1){t+=2;r.push("Price is falling on above-average volume (selling pressure)")}else if(up){t+=5;r.push("Price is rising on light volume (less convincing)")}else{t+=5;r.push("Price is drifting lower on light volume")}}else{t+=5;r.push("Volume data is not available yet")}
+if(I.div)r.push(I.div.t+" on the daily chart");
+A.t=t;A.tr=r;A.rsi=R}
+function patterns2(B,k){var n=B.length,o=[];if(n<60)return o;
+var a=B.map(function(b){return b[3]}),hi=B.map(function(b){return b[1]}),lo=B.map(function(b){return b[2]}),vol=B.map(function(b){return b[4]}),hv=B[n-1].length>4&&avg(vol.slice(-20))>0,m20=sma(a,20),m50=sma(a,50),at=atrS(B)[n-1],RS=rsiS(a),pv=pivots(a,k),lv=levelsOf(a,pv,a[n-1]),last=a[n-1],
+vb=hv?Math.max(vol[n-1],vol[n-2],vol[n-3])/avg(vol.slice(-23,-3)):null,
+vt=vb===null?" Volume data is not available yet.":vb>=1.5?" Volume was "+vb.toFixed(1)+"x its 20-bar average, which supports the move.":" Volume was only "+vb.toFixed(1)+"x its 20-bar average, so the move is less convincing.";
+var hh=Math.max.apply(null,a.slice(-15)),dp=(hh-last)/hh,sup=lv.sup[0],near=Math.abs(last/m20[n-1]-1)<=.015||(last>m50[n-1]&&last/m50[n-1]-1<=.02)||(sup&&last/sup.m-1<=.02&&last>=sup.m*.99);
+if(m20[n-1]>m50[n-1]&&m50[n-1]>m50[n-6]&&last>m50[n-1]*.98&&dp>=.02&&dp<=.12&&near){var turn=last>a[n-2]&&last>B[n-1][0];
+o.push({t:turn?"Uptrend pullback":"Uptrend pullback (watching for a turn)",b:turn?1:0,w:!turn,e:"The trend is up (20-day above a rising 50-day) and price has pulled back "+(dp*100).toFixed(1)+"% from its recent high to near support or a rising average."+(turn?" The latest candle closed higher, an early sign the pullback may be ending.":" There is no turn yet. Wait for a candle that closes higher.")+" If price keeps falling below the 50-day average, it is no longer a pullback.",g:[{k:"d",a:[n-1,last]},{k:"t",a:[n-1,last],s:"Pullback",dy:18}]})}
+var ph=pv.H.filter(function(i){return i<n-3}).map(function(i){return{v:a[i],i:i}}).sort(function(x,y){return x.v-y.v}),cl=[],cb=false;
+ph.forEach(function(q){var c=cl[cl.length-1];if(c&&q.v/c.m<1.015){c.n++;c.m=(c.m*(c.n-1)+q.v)/c.n;c.i=Math.min(c.i,q.i)}else cl.push({m:q.v,n:1,i:q.i})});
+var rc=cl.filter(function(c){return c.n>=2&&c.m<last}).sort(function(x,y){return y.m-x.m})[0];
+if(rc&&last>rc.m*1.005&&a[n-4]<=rc.m*1.01){var rg=(Math.max.apply(null,hi.slice(n-23,n-3))-Math.min.apply(null,lo.slice(n-23,n-3)))/rc.m;if(rg<=.15){cb=true;o.push({t:"Consolidation breakout",b:1,e:"Price moved above a resistance area near \u20b9"+fmt(rc.m)+", which had stopped it "+rc.n+" times before."+vt+" If price falls back below that level, it may have been a false breakout.",g:[{k:"l",a:[rc.i,rc.m],b:[n-1,rc.m]},{k:"d",a:[n-1,last]},{k:"t",a:[rc.i,rc.m],s:"Resistance",dy:-8}]})}}
+var fl=false,hs=hi.slice(n-20,n-1),pi=n-20+hs.indexOf(Math.max.apply(null,hs));
+if(pi<=n-5&&pi>=15){var ls=lo.slice(pi-15,pi+1),pl=pi-15+ls.indexOf(Math.min.apply(null,ls)),ph2=hi[pi],pol=ph2-lo[pl];
+if(pi-pl>=3&&pol/lo[pl]>=.10&&pol>=4*at){var fh=Math.max.apply(null,hi.slice(pi+1,n-1)),fw=Math.min.apply(null,lo.slice(pi+1,n-1));
+if(fw>=lo[pl]+pol*.5&&fh-fw<=pol*.5&&fh<=ph2*1.02){fl=true;var br=last>fh;o.push({t:br?"Bull flag breakout":"Bull flag (waiting for breakout)",b:br?1:0,w:!br,e:"After a strong advance of "+(pol/lo[pl]*100).toFixed(0)+"%, price paused in a tight range. "+(br?"It has now closed above the top of the pause."+vt:"A close above \u20b9"+fmt(fh)+" would be the breakout signal, ideally with rising volume.")+" If price falls below \u20b9"+fmt(fw)+", the setup is over.",g:[{k:"l",a:[pl,lo[pl]],b:[pi,ph2]},{k:"l",a:[pi,fh],b:[n-1,fh]},{k:"l",a:[pi,fw],b:[n-1,fw]},{k:"t",a:[pi,ph2],s:"Bull flag",dy:-8}]})}}}
+if(!fl&&!cb){var bh=Math.max.apply(null,hi.slice(n-11,n-1)),bl=Math.min.apply(null,lo.slice(n-11,n-1));
+if(bh-bl<=3*at&&last>m50[n-1]&&m50[n-1]>m50[n-11]&&last>=bl){var bb=last>bh;o.push({t:bb?"Tight base breakout":"Tight base (waiting for breakout)",b:bb?1:0,w:!bb,e:"Price has moved in a very narrow range for about 10 bars, above a rising 50-day average. "+(bb?"It has now closed above the top of the base."+vt:"A close above \u20b9"+fmt(bh)+", ideally on rising volume, would be the breakout signal.")+" A drop below \u20b9"+fmt(bl)+" cancels the setup.",g:[{k:"l",a:[n-11,bh],b:[n-1,bh]},{k:"l",a:[n-11,bl],b:[n-1,bl]},{k:"t",a:[n-11,bh],s:"Tight base",dy:-8}]})}}
+var L=pv.L;if(L.length>1){var i1=L[L.length-2],i2=L[L.length-1],x=a[i1],y=a[i2],m=Math.max.apply(null,a.slice(i1,i2+1));
+if(Math.abs(x-y)/x<.03&&n-i2<=40&&i2-i1>=k*2&&m>Math.max(x,y)*1.04&&last>Math.min(x,y)*.98){var cf=last>m*1.003;o.push({t:cf?"Double bottom (confirmed)":"Double bottom (wait for confirmation)",b:cf?1:0,w:!cf,e:"Price fell to about the same low twice, with a bounce between them. "+(cf?"It has now closed above the neckline near \u20b9"+fmt(m)+", which confirms the pattern."+vt:"This is only a possible reversal. Wait for a close above the neckline near \u20b9"+fmt(m)+" before trusting it.")+" If price falls below the two lows, the pattern fails.",g:[{k:"d",a:[i1,x]},{k:"d",a:[i2,y]},{k:"l",a:[i1,m],b:[n-1,m]},{k:"t",a:[i2,y],s:"Double bottom",dy:18}]})}}
+var dv=divg(a,RS,k);if(dv)o.push(dv);
+return o}
+function pats(s,t){var B=s.X[t].slice(-WN[t]),a=B.map(function(b){return b[3]}),o=patterns(a,TFK[t]),p2=patterns2(B,TFK[t]);if(p2.some(function(p){return p.t==="Consolidation breakout"}))o=o.filter(function(p){return p.t!=="Breakout"});return o.concat(p2)}
+function sg(x){return(x>0?"+":"")+x.toFixed(1)}
+function mrow(l,t,v){return'<div class="m"><div>'+l+'<small>'+t+'</small></div><div class="v">'+v+'</div></div>'}
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v===null?d:+v}catch(e){return d}}
+function psz(s,cap,rk){var sd=2*s.i.atr,risk=cap*rk/100;if(!(sd>0)||!(risk>0)||!(cap>0))return"Enter your capital and risk percentage.";var q=Math.floor(risk/sd),mx=Math.floor(cap/s.p),note="";if(q>mx){q=mx;note=" Limited by your capital."}return"Risking \u20b9"+fmt(risk)+" with a stop \u20b9"+fmt(sd)+" below the entry (2 x ATR), you could hold about <b>"+q+" shares</b> (\u20b9"+fmt(q*s.p)+")."+note+" If the stop is hit, the loss is about \u20b9"+fmt(q*sd)+"."}
+function calc(){var s=DATA.stocks.filter(function(x){return x.id===decodeURIComponent(location.hash.slice(1))})[0],c=+document.getElementById("cap").value,r=+document.getElementById("rk").value;if(!s)return;try{localStorage.setItem("nl_cap",c);localStorage.setItem("nl_rk",r)}catch(e){}document.getElementById("psz").innerHTML=psz(s,c,r)}
+function indCards(s){var I=s.i,p=s.p,pt=pats(s,"d"),d20=(p/I.m20-1)*100,d50=(p/I.m50-1)*100,cap=lsGet("nl_cap",100000),rk=lsGet("nl_rk",1),
+tr=p>I.m20&&I.m20>I.m50?"Strong short-term uptrend":p>I.m50?"Mixed: above the 50-day average but not clearly trending":"Weak: below the 50-day average",
+pb=I.m20>I.m50&&p>I.m50*.98&&(Math.abs(d20)<=1.5||d50<=2)?" Price is near a rising average, a typical pullback zone. Look for a turn upward before acting.":"",
+rz=I.rsi>70?"High (above 70): strong momentum, but a pullback is more likely":I.rsi<30?"Low (below 30): weak momentum":I.rsi>=40&&I.rsi<=65?"Healthy zone (40 to 65)":"Neutral zone",
+vt=!I.hv?'<div class="sub">Volume data is not available yet. Run the refresh to load it.</div>':mrow("Today vs 20-day average","Above 1.0x means more shares traded than usual.",I.vr.toFixed(1)+"x")+mrow("Last 5 days vs average","Rising volume with a rising price is a healthy sign.",I.vr5.toFixed(1)+"x")+'<div class="sub" style="margin-top:8px">'+(I.vr5>=1.5?"Strong participation.":I.vr5>=1?"Normal to slightly high participation.":"Light participation: breakouts are less convincing right now.")+' A breakout is more convincing when volume is well above average, about 1.5x or more.</div>',
+h='<div class="card full"><h2>Chart patterns now (daily)</h2>'+(pt.length?pt.map(function(q){return'<div class="m"><div><b class="'+pc(q.b)+'">'+q.t+'</b><small>'+q.e+'</small></div></div>'}).join(""):'<div class="sub">No clear pattern right now. That is normal, most of the time there is none.</div>')+'<div class="sub" style="margin-top:8px">Tap the price chart above to see these drawn on candlesticks.</div></div>';
+h+='<div class="card"><h2>Short-term trend</h2>'+mrow("20-day average","Average of the last 20 closes. Price above it shows short-term strength.","\u20b9"+fmt(I.m20)+" ("+sg(d20)+"%)")+mrow("50-day average","Average of the last 50 closes. A rising 50-day is a healthy base for pullbacks.","\u20b9"+fmt(I.m50)+" ("+sg(d50)+"%)")+'<div class="sub" style="margin-top:8px"><b>'+tr+'.</b>'+pb+'</div></div>';
+h+='<div class="card"><h2>Volume</h2>'+vt+'</div>';
+h+='<div class="card"><h2>RSI (14)</h2>'+mrow("RSI value","Speed of recent moves from 0 to 100.",I.rsi.toFixed(0))+'<div class="sub" style="margin-top:8px"><b>'+rz+'.</b> '+(I.div?I.div.t+": "+I.div.e:"No divergence in the last 60 days.")+'</div><div class="sub" style="margin-top:8px">Use RSI to judge momentum and spot divergences. It is not a stand-alone buy-below-30 or sell-above-70 rule.</div></div>';
+h+='<div class="card"><h2>ATR (14) and position size</h2>'+mrow("ATR","Average distance the stock moves in a day. A guide for stop distance.","\u20b9"+fmt(I.atr)+" ("+I.atrp.toFixed(1)+"%)")+mrow("Stop distance (2 x ATR)","A common starting point. A stop closer than one day of movement is hit by normal noise.","\u20b9"+fmt(2*I.atr)+" (stop near \u20b9"+fmt(p-2*I.atr)+")")+'<div class="two"><div><label for="cap">Your capital (\u20b9)</label><input id="cap" type="number" inputmode="decimal" value="'+cap+'"></div><div><label for="rk">Risk per trade (%)</label><input id="rk" type="number" inputmode="decimal" step="0.5" value="'+rk+'"></div></div><div class="sub" id="psz">'+psz(s,cap,rk)+'</div><div class="sub" style="margin-top:6px">For learning only, not advice. Real trades also have fees and gaps.</div></div>';
+return h}
+function vpanel(B,V){var n=B.length,pw=548,cw=pw/n,mx=Math.max.apply(null,B.map(function(b){return b[4]}).concat(V.filter(function(v){return v}))),bw=Math.max(1,cw*.65),s='<svg viewBox="0 0 600 84" role="img" aria-label="Volume bars with 20-bar average">',d="",st=0;mx=mx||1;
+B.forEach(function(b,i){var h=b[4]/mx*74;s+='<rect x="'+((i+.5)*cw-bw/2).toFixed(1)+'" y="'+(80-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" fill="'+(b[3]>=b[0]?"var(--up)":"var(--dn)")+'" opacity=".6"/>'});
+V.forEach(function(v,i){if(!v)return;d+=(st?"L":"M")+((i+.5)*cw).toFixed(1)+" "+(80-v/mx*74).toFixed(1);st=1});
+return s+'<path d="'+d+'" fill="none" stroke="var(--ink)" stroke-width="1.4"/></svg>'}
+function rpanel(R){var n=R.length,pw=548,cw=pw/n,Y=function(v){return 6+(100-v)/100*68},s='<svg viewBox="0 0 600 80" role="img" aria-label="RSI line">',d="",st=0,l=R[n-1];
+[30,70].forEach(function(v){s+='<line x1="0" x2="'+pw+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" stroke="var(--mute)" stroke-dasharray="4 4" opacity=".7"/><text x="'+(pw+4)+'" y="'+(Y(v)+4).toFixed(1)+'" font-size="11" fill="var(--mute)">'+v+'</text>'});
+R.forEach(function(v,i){if(v===null||v===undefined)return;d+=(st?"L":"M")+((i+.5)*cw).toFixed(1)+" "+Y(v).toFixed(1);st=1});
+return s+'<path d="'+d+'" fill="none" stroke="var(--acc)" stroke-width="1.8"/>'+(l!=null?'<text x="'+(pw+4)+'" y="'+(Y(l)+4).toFixed(1)+'" font-size="12" font-weight="700" fill="var(--acc)">'+l.toFixed(0)+'</text>':'')+'</svg>'}
 function bindLv(){document.getElementById("ls").onchange=function(e){lvStock=e.target.value;render()};
 document.querySelectorAll("[data-tf]").forEach(function(b){b.onclick=function(){tf=this.dataset.tf;render()}});
 document.querySelectorAll("a[data-id]").forEach(function(a){a.onclick=function(e){e.preventDefault();lvStock=this.dataset.id;render();window.scrollTo(0,0)}})}
 function render(){
-var id=decodeURIComponent(location.hash.slice(1)),s=DATA.stocks.filter(function(x){return x.id===id})[0],el=document.getElementById("app");navs(id);if(id==="levels"){el.innerHTML=levels();bindLv();window.scrollTo(0,0);return}if(id==="picks"){el.innerHTML=picksPage();bindPk();window.scrollTo(0,0);return}
+var id=decodeURIComponent(location.hash.slice(1)),s=DATA.stocks.filter(function(x){return x.id===id})[0],el=document.getElementById("app");navs(id);if(!DATA.stocks.length){el.innerHTML='<div class="card">No '+EX.toUpperCase()+' data yet. Run the refresh from the Actions tab to load it, or switch exchange at the top right.</div>';return}if(id==="levels"){el.innerHTML=levels();bindLv();window.scrollTo(0,0);return}if(id==="picks"){el.innerHTML=picksPage();bindPk();window.scrollTo(0,0);return}
 el.innerHTML=s?detail(s):home();
 if(!s){document.getElementById("q").oninput=function(e){q=e.target.value;var p=e.target.selectionStart;render();var n=document.getElementById("q");n.focus();n.setSelectionRange(p,p)};document.getElementById("sec").onchange=function(e){sec=e.target.value;render()};document.getElementById("so").onchange=function(e){sort=e.target.value;render()}}
 else{window.scrollTo(0,0);var lb=el.querySelector("[data-lv]");lb.onclick=function(){lvStock=this.dataset.lv;location.hash="levels"}}}
@@ -242,14 +325,14 @@ var th=document.getElementById("th");
 function dark(){var r=document.documentElement.getAttribute("data-theme");return r?r==="dark":matchMedia("(prefers-color-scheme:dark)").matches}
 function lab(){th.textContent=dark()?"Light":"Dark"}
 th.onclick=function(){document.documentElement.setAttribute("data-theme",dark()?"light":"dark");lab()};
-lab();prep();render();
+lab();load(DATA);document.querySelectorAll("[data-ex]").forEach(function(b){b.className=b.dataset.ex===EX?"on":"";b.onclick=function(){setEx(this.dataset.ex)}});render();
 var cwEl=document.createElement("div");cwEl.id="cw";cwEl.className="cw";cwEl.hidden=true;document.body.appendChild(cwEl);
-var ap=document.getElementById("app");
+var ap=document.getElementById("app");ap.addEventListener("input",function(e){if(e.target.id==="cap"||e.target.id==="rk")calc()});
 ap.addEventListener("click",function(e){var z=e.target.closest("[data-zoom]");if(z){var p=z.dataset.zoom.split("|");openCw(p[0],p[1])}});
 ap.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.zoom)e.target.click()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeCw()});
 ap.addEventListener("click",function(e){var b=e.target.closest("[data-pick]");if(b){e.preventDefault();togg(b.dataset.pick);upd(b);navs(decodeURIComponent(location.hash.slice(1)))}});
-fetch("data.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){if(!d.stocks||!d.stocks.length)throw 0;DATA=d;prep();render()}).catch(function(){});
+fetch("data.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){if(!d.stocks||!d.stocks.length)throw 0;load(d);render()}).catch(function(){});
 </script>
 </body>
 </html>
