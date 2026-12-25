@@ -58,6 +58,9 @@ details.card summary{cursor:pointer;font-weight:700}ol{margin:8px 0 0;padding-le
 input[type=number]{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}label{font-size:12px;color:var(--mute);display:block;margin-bottom:2px}
 .pnl h3{font-size:13px;margin:10px 0 2px;color:var(--mute);font-weight:600}
+.rcol{display:flex;flex-direction:column;gap:6px}.rcol .star{flex:1;min-height:40px}
+.gl{display:flex;gap:12px;align-items:center;font-size:15px;color:var(--ink);padding:10px 0;border-top:1px solid var(--line);margin:0}.gl:first-child{border-top:0}
+input[type=checkbox]{width:22px;height:22px;flex:0 0 auto}
 .bx{display:block;border:2px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--card);color:inherit;text-decoration:none}
 .bx.bull,.row.bull{border:2px solid var(--up);background:color-mix(in srgb,var(--up) 11%,var(--card))}.bx.bear,.row.bear{border:2px solid var(--dn);background:color-mix(in srgb,var(--dn) 11%,var(--card))}
 .bx .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
@@ -195,16 +198,29 @@ function show(i){var b=B[i];ro.textContent="O "+b[0].toFixed(1)+"  H "+b[1].toFi
 show(B.length-1);
 function at(e){var r=svg.getBoundingClientRect(),i=Math.floor((e.clientX-r.left)/r.width*600/(548/B.length));if(i>=0&&i<B.length)show(i)}
 svg.onpointermove=at;svg.onclick=at}
-var PM={l:[.7,"Long-term: mostly fundamentals"],b:[.5,"Balanced: equal weight"],s:[.3,"Short-term: mostly technicals"]},pmode="b",MY=[];
-try{pmode=localStorage.getItem("nl_mode")||"b";if(!PM[pmode])pmode="b";var mm=JSON.parse(localStorage.getItem("nl_picks")||"[]");if(Array.isArray(mm))MY=mm}catch(e){}
-function save(){try{localStorage.setItem("nl_picks",JSON.stringify(MY));localStorage.setItem("nl_mode",pmode)}catch(e){}}
-function inList(id){return MY.indexOf(id)>-1}
-function togg(id){var i=MY.indexOf(id);if(i>-1)MY.splice(i,1);else MY.push(id);save()}
-function picks(){return MY.map(function(id){return DATA.stocks.filter(function(s){return s.id===id})[0]}).filter(Boolean)}
+var PM={l:[.7,"Long-term: mostly fundamentals"],b:[.5,"Balanced: equal weight"],s:[.3,"Short-term: mostly technicals"]},pmode="b",GR=[],AG="all",pcat="all",gedit=false,GSid=null,GSb=null;
+try{pmode=localStorage.getItem("nl_mode")||"b";if(!PM[pmode])pmode="b";var gg=JSON.parse(localStorage.getItem("nl_groups")||"null");if(Array.isArray(gg))GR=gg;else{var old=JSON.parse(localStorage.getItem("nl_picks")||"[]");if(Array.isArray(old)&&old.length)GR=[{k:1,n:"My picks",ids:old}]}var ag=localStorage.getItem("nl_ag");AG=ag==="all"||!ag?"all":+ag}catch(e){}
+if(!GR.length)GR=[{k:1,n:"My picks",ids:[]}];
+if(AG!=="all"&&!GR.some(function(g){return g.k===AG}))AG="all";
+function save(){try{localStorage.setItem("nl_groups",JSON.stringify(GR));localStorage.setItem("nl_mode",pmode);localStorage.setItem("nl_ag",AG)}catch(e){}}
+function grp(k){for(var i=0;i<GR.length;i++)if(GR[i].k===k)return GR[i];return null}
+function inG(g,id){return g.ids.indexOf(id)>-1}
+function inList(id){return GR.some(function(g){return inG(g,id)})}
+function tg(g,id){var i=g.ids.indexOf(id);if(i>-1)g.ids.splice(i,1);else g.ids.push(id);save()}
+function byId(id){return DATA.stocks.filter(function(s){return s.id===id})[0]}
+function allPicks(){var ids=[];GR.forEach(function(g){g.ids.forEach(function(i){if(ids.indexOf(i)<0)ids.push(i)})});return ids.map(byId).filter(Boolean)}
+function picks(){if(AG==="all")return allPicks();var g=grp(AG);return g?g.ids.map(byId).filter(Boolean):[]}
 function cs(s){return Math.round(PM[pmode][0]*s.a.f+(1-PM[pmode][0])*s.a.t)}
 function verdict(x){return x>=70?"Strong":x>=55?"Good":x>=40?"Mixed":"Weak"}
-function starBtn(s){var on=inList(s.id);return'<button class="star" data-pick="'+s.id+'" aria-pressed="'+on+'" aria-label="Add or remove '+s.n+' from my list">'+(on?"\u2605":"\u2606")+'</button>'}
-function upd(b){var on=inList(b.dataset.pick);b.setAttribute("aria-pressed",on);b.textContent=b.classList.contains("star")?(on?"\u2605":"\u2606"):(on?"Remove from my list":"Add to my list")}
+function starBtn(s){var on=inList(s.id);return'<button class="star" data-pick="'+s.id+'" aria-pressed="'+on+'" aria-label="Choose groups for '+esc(s.n)+'">'+(on?"\u2605":"\u2606")+'</button>'}
+function upd(b){var on=inList(b.dataset.pick);b.setAttribute("aria-pressed",on);b.textContent=b.classList.contains("star")?(on?"\u2605":"\u2606"):(on?"In my groups (change)":"Add to my groups")}
+function openGS(id,b){GSid=id;GSb=b;document.getElementById("gsheet").hidden=false;document.body.style.overflow="hidden";drawGS()}
+function closeGS(){var el=document.getElementById("gsheet");if(!el||el.hidden)return;el.hidden=true;document.body.style.overflow="";if(decodeURIComponent(location.hash.slice(1))==="picks")rp()}
+function drawGS(){var s=byId(GSid),el=document.getElementById("gsheet");
+el.innerHTML='<div class="wrap"><header><div><h2 style="font-size:20px;margin:0">Add to groups</h2><p class="sub">'+(s?esc(s.n):"")+'. Tick every group this stock belongs in. It can be in all of them.</p></div><button class="ghost" id="gdone">Done</button></header><div class="card">'+GR.map(function(g){return'<label class="gl"><input type="checkbox" data-gk="'+g.k+'"'+(inG(g,GSid)?" checked":"")+'><span style="flex:1">'+esc(g.n)+'</span><span class="sub">'+g.ids.length+' stocks</span></label>'}).join("")+'</div><div class="card" style="margin-top:12px"><h2>New group</h2><div class="two"><input id="gnn" type="text" placeholder="Group name" maxlength="30"><button class="ghost" id="gnb">Create and add</button></div></div></div>';
+document.getElementById("gdone").onclick=closeGS;
+el.querySelectorAll("[data-gk]").forEach(function(c){c.onchange=function(){tg(grp(+this.dataset.gk),GSid);if(GSb)upd(GSb);navs(decodeURIComponent(location.hash.slice(1)))}});
+document.getElementById("gnb").onclick=function(){var v=document.getElementById("gnn").value.trim().slice(0,30);if(!v)return;var g={k:Date.now(),n:v,ids:[GSid]};GR.push(g);save();if(GSb)upd(GSb);navs(decodeURIComponent(location.hash.slice(1)));drawGS()}}
 function cautions(s){var c=[],A=s.a;if(s.pe>=35)c.push("Expensive valuation: P/E of "+s.pe);if(s.roe<12)c.push("Low return on equity: "+s.roe+"%");if(s.de!==null&&s.de>=1.5)c.push("High debt: debt to equity of "+s.de);if(s.pg<=0)c.push("Profit is shrinking");if(A.rsi>70)c.push("RSI of "+A.rsi.toFixed(0)+" is overbought, price may cool off");if(s.p<A.a200)c.push("Price is below its 200-day average");if(A.mh<=0)c.push("MACD shows fading momentum");return c}
 function ptable(L){
 var rows=[["Combined score",cs,1],["Fundamental score",function(s){return s.a.f},1],["Technical score",function(s){return s.a.t},1],["P/E ratio",function(s){return s.pe},-1],["Return on equity",function(s){return s.roe},1,"%"],["Debt to equity",function(s){return s.de},-1],["Profit growth",function(s){return s.pg},1,"%"],["Dividend yield",function(s){return s.dy},1,"%"],["RSI (14)",function(s){return s.a.rsi},0],["Short-term trend (20/50-day)",function(s){return s.p>s.i.m20&&s.i.m20>s.i.m50?"Strong":s.p>s.i.m50?"Mixed":"Weak"},0],["Volume vs 20-day average",function(s){return s.i.hv?+s.i.vr.toFixed(1):null},0,"x"],["ATR (% of price)",function(s){return +s.i.atrp.toFixed(1)},0,"%"],["Price vs 200-day",function(s){return s.p>s.a.a200?"Above":"Below"},0],["MACD",function(s){return s.a.mh>0?"Positive":"Negative"},0],["Daily patterns",function(s){var q=pats(s,"d").filter(function(p){return p.b!==0||p.w}).map(function(p){return p.t});return q.length?q.join(", "):"None"},0]];
@@ -213,12 +229,19 @@ rows.forEach(function(r){var v=L.map(function(s){return r[1](s)}),nm=v.filter(fu
 h+='<tr><th scope="row">'+r[0]+'</th>'+v.map(function(x){var t=x===null?"n/a":typeof x==="number"?(r[0]==="RSI (14)"?x.toFixed(0):x)+(r[3]||""):x;return'<td'+(best!==null&&x===best?' class="best"':'')+'>'+t+'</td>'}).join("")+'</tr>'});
 return h+'</tbody></table></div>'}
 function picksPage(){
-var L=picks().sort(function(x,y){return cs(y)-cs(x)}),w=PM[pmode][0];
-var h=bk()+'<div class="note">'+DATA.asOf+'. Combined score = '+Math.round(w*100)+'% fundamentals + '+Math.round((1-w)*100)+'% technicals. A learning aid, not investment advice. Your list is saved in this browser only.'+(MY.length>picks().length?" "+(MY.length-picks().length)+" saved pick(s) are hidden because their exchange or index is not selected under Showing.":"")+'</div>';
-h+='<div class="bar"><select id="ps" aria-label="Add a stock to your list"><option value="">Add a stock to your list</option>'+DATA.stocks.filter(function(s){return!inList(s.id)}).map(function(s){return'<option value="'+s.id+'">'+lb2(s)+'</option>'}).join("")+'</select><select id="pm" aria-label="Investing style">'+Object.keys(PM).map(function(k){return'<option value="'+k+'"'+(k===pmode?" selected":"")+'>'+PM[k][1]+'</option>'}).join("")+'</select></div>';
-if(!L.length)return h+'<div class="card"><h2>Your list is empty</h2><p class="sub">Add stocks with the star on the Stocks page, the Add button on a stock page, or the box above. Add at least two to compare them.</p><button class="ghost" id="pq">Add the 5 best by fundamentals</button></div>';
-var T=L[0],R=L[1],c=cs(T);
-h+='<div class="card" style="margin-bottom:12px"><h2>'+(R?"Top-ranked on your list":"Your pick")+'</h2><div style="font-size:22px;font-weight:800;margin-bottom:4px">'+T.n+' '+badge(c)+'</div><div class="sub">'+verdict(c)+' overall. Fundamentals '+T.a.f+', technicals '+T.a.t+'.</div><div class="ln"><span class="tag '+bz(T).dir+'">'+lbl(bz(T))+'</span> '+planLine(T)+'</div>';
+var cur=AG==="all"?null:grp(AG),w=PM[pmode][0],all=picks().sort(function(x,y){return cs(y)-cs(x)}),cnt={bull:0,bear:0,neutral:0,turning:0,trending:0},rank={},seen={},tot=0;
+GR.forEach(function(g){g.ids.forEach(function(i){if(!seen[i]){seen[i]=1;tot++}})});
+all.forEach(function(s,i){rank[s.id]=i+1;var b=bz(s);cnt[b.dir]++;if(b.dir!=="neutral")cnt[b.kind]++});
+var L=all.filter(function(s){var b=bz(s);if(pcat==="all")return true;if(pcat==="turning"||pcat==="trending")return b.dir!=="neutral"&&b.kind===pcat;return b.dir===pcat}),hid=tot-allPicks().length,
+cc=function(k,l,n,c){return'<button class="chip '+c+(pcat===k?" on":"")+'" data-pc="'+k+'">'+l+" "+n+'</button>'},
+h=bk()+'<div class="note">'+DATA.asOf+'. Combined score = '+Math.round(w*100)+'% fundamentals + '+Math.round((1-w)*100)+'% technicals. For learning, not advice. Your groups are saved in this browser only.'+(hid>0?" "+hid+" saved stock(s) are hidden because their exchange or index is not selected under Showing.":"")+'</div>';
+h+='<div class="chips"><button class="chip'+(AG==="all"?" on":"")+'" data-g="all">All groups</button>'+GR.map(function(g){return'<button class="chip'+(AG===g.k?" on":"")+'" data-g="'+g.k+'">'+esc(g.n)+" ("+g.ids.length+')</button>'}).join("")+'</div>';
+h+='<details class="card" id="gmg" style="margin-bottom:12px"'+(gedit?" open":"")+'><summary>Manage groups</summary>'+(cur?'<label for="grn">Rename this group</label><div class="two"><input id="grn" type="text" value="'+esc(cur.n)+'" maxlength="30"><button class="ghost" id="grs">Save name</button></div>':'<div class="sub" style="margin-top:6px">This view combines every group. Pick one group above to rename it or change its stocks.</div>')+'<label for="gnn2">Create a new group</label><div class="two"><input id="gnn2" type="text" placeholder="For example: Watch this week" maxlength="30"><button class="ghost" id="gnc">Create</button></div>'+(cur?'<button class="ghost" id="gdl">Delete this group</button><div class="sub" style="margin-top:6px">Deleting a group does not remove its stocks from your other groups.</div>':'')+'</details>';
+h+='<div class="bar">'+(cur?'<select id="ps" aria-label="Add a stock to this group"><option value="">Add a stock to '+esc(cur.n)+'</option>'+DATA.stocks.filter(function(s){return!inG(cur,s.id)}).map(function(s){return'<option value="'+s.id+'">'+lb2(s)+'</option>'}).join("")+'</select>':'')+'<select id="pm" aria-label="Investing style">'+Object.keys(PM).map(function(k){return'<option value="'+k+'"'+(k===pmode?" selected":"")+'>'+PM[k][1]+'</option>'}).join("")+'</select></div>';
+h+='<div class="chips">'+cc("all","All",all.length,"")+cc("bull","Bullish",cnt.bull,"bull")+cc("bear","Bearish",cnt.bear,"bear")+cc("neutral","Neutral",cnt.neutral,"")+'</div><div class="chips">'+cc("turning","Turning",cnt.turning,"")+cc("trending","Trending",cnt.trending,"")+'</div>';
+if(!all.length)return h+'<div class="card"><h2>'+(cur?"This group is empty":"No stocks in your groups yet")+'</h2><p class="sub">Add stocks with the star on any stock, or with the box above. A stock can be in as many groups as you like.</p><button class="ghost" id="pq">Add the 5 best by fundamentals'+(cur?"":" to "+esc(GR[0].n))+'</button></div>';
+var T=all[0],R=all[1],c=cs(T);
+h+='<div class="card" style="margin-bottom:12px"><h2>'+(R?"Top-ranked "+(cur?"in "+esc(cur.n):"in all groups"):"Your pick")+'</h2><div style="font-size:22px;font-weight:800;margin-bottom:4px">'+T.n+' '+badge(c)+'</div><div class="sub">'+verdict(c)+' overall. Fundamentals '+T.a.f+', technicals '+T.a.t+'.</div><div class="ln"><span class="tag '+bz(T).dir+'">'+lbl(bz(T))+'</span> '+planLine(T)+'</div>';
 if(R){var M=[["ROE",function(s){return s.roe},1,"%"],["P/E",function(s){return s.pe},-1,""],["profit growth",function(s){return s.pg},1,"%"],["debt to equity",function(s){return s.de},-1,""],["dividend yield",function(s){return s.dy},1,"%"],["fundamental score",function(s){return s.a.f},1,""],["technical score",function(s){return s.a.t},1,""]],adv=[];
 M.forEach(function(m){var x=m[1](T),y=m[1](R);if(x===null||y===null||x===y)return;if((x-y)*m[2]>0)adv.push({d:Math.abs(x-y)/Math.max(Math.abs(x),Math.abs(y),1),t:(m[2]>0?"Higher ":"Lower ")+m[0]+": "+x+m[3]+" vs "+y+m[3]})});
 adv.sort(function(p,q){return q.d-p.d});
@@ -226,16 +249,26 @@ h+='<h2 style="margin-top:12px">Why it leads '+R.n+'</h2>'+(adv.length?'<ul>'+ad
 else h+='<div class="sub" style="margin-top:8px">Add one more stock to compare.</div>';
 var ck=cautions(T);
 h+='<h2 style="margin-top:12px">Things to check</h2>'+(ck.length?'<ul>'+ck.map(function(x){return'<li>'+x+'</li>'}).join("")+'</ul>':'<div class="sub">No red flags on the simple rules.</div>')+'</div>';
-h+='<h2>Ranking</h2><div class="sub" style="margin-bottom:8px">Badges: combined, fundamentals, technicals. Tap a name for details, or \u2715 to remove.</div>'+L.map(function(s,i){return'<div class="rw"><a class="row '+bz(s).dir+'" href="#'+s.id+'"><div class="nm"><b>'+(i+1)+'. '+s.n+'</b><span>'+verdict(cs(s))+' \u00b7 '+s.sec+' \u00b7 '+s.ex.toUpperCase()+'</span></div><div class="px">'+badge(cs(s))+'</div><div class="badges">'+badge(s.a.f)+badge(s.a.t)+'</div></a><button class="star" data-rm="'+s.id+'" aria-label="Remove '+s.n+' from my list">\u2715</button></div>'}).join("");
-h+='<div class="card" style="margin-top:12px"><h2>Side by side</h2><div class="sub" style="margin-bottom:6px">Green marks the best value in each row.</div>'+ptable(L)+'</div><div style="margin-top:12px"><button class="ghost" id="pcl">Clear list</button></div>';
+var row=function(s){var b=bz(s);return'<div class="rw"><a class="row '+b.dir+'" href="#'+s.id+'"><div class="nm"><b>'+rank[s.id]+". "+s.n+'</b><span>'+lbl(b)+' \u00b7 '+s.sec+' \u00b7 '+s.ex.toUpperCase()+'</span></div><div class="px">'+badge(cs(s))+'</div><div class="badges">'+badge(s.a.f)+badge(s.a.t)+'</div></a><div class="rcol">'+starBtn(s)+(cur?'<button class="star" data-rm="'+s.id+'" aria-label="Remove '+esc(s.n)+' from this group">\u2715</button>':"")+'</div></div>'};
+h+='<div class="sub" style="margin-bottom:6px">Badges: combined, fundamentals, technicals. The star chooses groups'+(cur?", the cross removes the stock from this group.":".")+'</div>';
+[["bull","Bullish","bull"],["bear","Bearish","bear"],["neutral","No clear trend","neutral"]].forEach(function(d){var it=L.filter(function(s){return bz(s).dir===d[0]});if(it.length)h+='<h2 style="margin-top:14px"><span class="tag '+d[2]+'">'+d[1].toUpperCase()+'</span> '+it.length+'</h2>'+it.map(row).join("")});
+if(!L.length)h+='<div class="card">No stock in this category.</div>';
+if(L.length)h+='<div class="card" style="margin-top:12px"><h2>Side by side</h2><div class="sub" style="margin-bottom:6px">Green marks the best value in each row.</div>'+ptable(L)+'</div>';
+if(cur&&cur.ids.length)h+='<div style="margin-top:12px"><button class="ghost" id="pcl">Remove all stocks from this group</button></div>';
 return h}
 function rp(){document.getElementById("app").innerHTML=picksPage();bindPk();navs("picks")}
-function bindPk(){var g=function(i){return document.getElementById(i)},ps=g("ps"),pm=g("pm"),pcl=g("pcl"),pq=g("pq");
-ps.onchange=function(){if(this.value&&!inList(this.value)){togg(this.value);rp()}};
+function bindPk(){var g=function(i){return document.getElementById(i)},cur=AG==="all"?null:grp(AG),ps=g("ps"),pm=g("pm"),pcl=g("pcl"),pq=g("pq"),gd=g("gmg"),grs=g("grs"),gdl=g("gdl");
+if(ps)ps.onchange=function(){if(this.value&&cur&&!inG(cur,this.value)){tg(cur,this.value);rp()}};
 pm.onchange=function(){pmode=this.value;save();rp()};
-if(pq)pq.onclick=function(){DATA.stocks.slice().sort(function(x,y){return y.a.f-x.a.f}).slice(0,5).forEach(function(s){if(!inList(s.id))MY.push(s.id)});save();rp()};
-if(pcl)pcl.onclick=function(){if(this.dataset.s){MY=[];save();rp()}else{this.dataset.s=1;this.textContent="Tap again to clear the list"}};
-document.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){togg(this.dataset.rm);rp()}})}
+if(pq)pq.onclick=function(){var t=cur||GR[0];DATA.stocks.slice().sort(function(x,y){return y.a.f-x.a.f}).slice(0,5).forEach(function(s){if(!inG(t,s.id))t.ids.push(s.id)});save();rp()};
+if(pcl)pcl.onclick=function(){if(this.dataset.s){cur.ids=[];save();rp()}else{this.dataset.s=1;this.textContent="Tap again to remove all"}};
+document.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){tg(cur,this.dataset.rm);rp()}});
+document.querySelectorAll("[data-g]").forEach(function(b){b.onclick=function(){AG=this.dataset.g==="all"?"all":+this.dataset.g;save();rp()}});
+document.querySelectorAll("[data-pc]").forEach(function(b){b.onclick=function(){pcat=this.dataset.pc;rp()}});
+if(grs)grs.onclick=function(){var v=g("grn").value.trim().slice(0,30);if(v){cur.n=v;gedit=true;save();rp()}};
+g("gnc").onclick=function(){var v=g("gnn2").value.trim().slice(0,30);if(v){var k=Date.now();GR.push({k:k,n:v,ids:[]});AG=k;gedit=true;save();rp()}};
+if(gdl)gdl.onclick=function(){if(this.dataset.s){GR=GR.filter(function(x){return x.k!==cur.k});if(!GR.length)GR=[{k:Date.now(),n:"My picks",ids:[]}];AG="all";gedit=false;save();rp()}else{this.dataset.s=1;this.textContent="Tap again to delete the group"}};
+if(gd)gd.ontoggle=function(){gedit=this.open}}
 var SAMPLE=DATA.stocks;DATA={asOf:"",stocks:[]};
 var ALL=[],FILES={},META=null,SEL={nse:1,bse:0,n50:1,n500:0},busy="",msg="",rfBusy=0,fltOpen=false,LIM=100,PCACHE={},trail=[],prevH=location.hash,backing=false;
 try{var sv=JSON.parse(localStorage.getItem("nl_sel")||"null");if(sv&&(sv.nse||sv.bse)&&(sv.n50||sv.n500))SEL=sv}catch(e){}
@@ -429,10 +462,10 @@ h+='<div class="card"><h2>Volume</h2>'+vt+'</div>';
 h+='<div class="card"><h2>RSI (14)</h2>'+mrow("RSI value","Speed of recent moves from 0 to 100.",I.rsi.toFixed(0))+'<div class="sub" style="margin-top:8px"><b>'+rz+'.</b> '+(I.div?I.div.t+": "+I.div.e:"No divergence in the last 60 days.")+'</div><div class="sub" style="margin-top:8px">Use RSI to judge momentum and spot divergences. It is not a stand-alone buy-below-30 or sell-above-70 rule.</div></div>';
 h+='<div class="card"><h2>ATR (14)</h2>'+mrow("ATR","Average distance the stock moves in a day. It helps judge whether a stop is realistic.","\u20b9"+pr(I.atr)+" ("+I.atrp.toFixed(1)+"%)")+'<div class="sub" style="margin-top:8px">A stop closer than about one ATR is often hit by normal movement. The trade plan above already checks this.</div></div>';
 return h}
-function detail(s){var b=bz(s),h=bk()+'<div class="bx '+b.dir+'" style="cursor:default"><div class="top"><div><h2 style="margin:0">'+s.n+'</h2><div class="sub">'+s.s+' \u00b7 '+s.sec+' \u00b7 '+tagx(s)+'</div></div><div style="text-align:right"><div class="score" style="font-size:26px">\u20b9'+pr(s.p)+'</div><span class="tag '+b.dir+'">'+lbl(b)+'</span></div></div>'+lines3(s)+'<div style="margin-top:10px"><button class="ghost" data-lv="'+s.id+'">See levels and patterns</button> <button class="ghost" data-pick="'+s.id+'" aria-pressed="'+inList(s.id)+'">'+(inList(s.id)?"Remove from my list":"Add to my list")+'</button></div></div><div class="grid" style="margin-top:12px">';
+function detail(s){var b=bz(s),h=bk()+'<div class="bx '+b.dir+'" style="cursor:default"><div class="top"><div><h2 style="margin:0">'+s.n+'</h2><div class="sub">'+s.s+' \u00b7 '+s.sec+' \u00b7 '+tagx(s)+'</div></div><div style="text-align:right"><div class="score" style="font-size:26px">\u20b9'+pr(s.p)+'</div><span class="tag '+b.dir+'">'+lbl(b)+'</span></div></div>'+lines3(s)+'<div style="margin-top:10px"><button class="ghost" data-lv="'+s.id+'">See levels and patterns</button> <button class="ghost" data-pick="'+s.id+'" aria-pressed="'+inList(s.id)+'">'+(inList(s.id)?"In my groups (change)":"Add to my groups")+'</button></div></div><div class="grid" style="margin-top:12px">';
 h+=planCard(s)+steps6(s)+'<div class="card full"><h2>Price, last 200 days</h2><div class="zoom" role="button" tabindex="0" data-zoom="'+s.id+'|d" aria-label="Open candlestick chart">'+chart(s)+'</div><div class="sub">Tap the chart to open candlesticks, patterns, entry, stop and target.</div></div>'+checksCard(s)+indCards(s)+fundCard(s)+techCard(s)+'</div><div class="note" style="margin-top:12px">'+DATA.asOf+'. For learning only, not investment advice.</div>';
 return h}
-function navs(id){var o=["levels","picks","market","journal","learn","settings"],L=[["","Stocks",o.indexOf(id)<0],["market","Market",id==="market"],["levels","Levels",id==="levels"],["picks","My picks ("+picks().length+")",id==="picks"],["journal","Journal",id==="journal"],["learn","Learn",id==="learn"]];document.getElementById("nav").innerHTML=L.map(function(x){return'<a href="#'+x[0]+'"'+(x[2]?' class="on"':'')+'>'+x[1]+'</a>'}).join("")}
+function navs(id){var o=["levels","picks","market","journal","learn","settings"],L=[["","Stocks",o.indexOf(id)<0],["market","Market",id==="market"],["levels","Levels",id==="levels"],["picks","My picks ("+allPicks().length+")",id==="picks"],["journal","Journal",id==="journal"],["learn","Learn",id==="learn"]];document.getElementById("nav").innerHTML=L.map(function(x){return'<a href="#'+x[0]+'"'+(x[2]?' class="on"':'')+'>'+x[1]+'</a>'}).join("")}
 function addPT(id){var s=DATA.stocks.filter(function(x){return x.id===id})[0],pl=s&&plan(s);if(!pl||!pl.ok)return;var z=sizing(pl,lsGet("nl_cap",100000),lsGet("nl_rk",1));JR.unshift({k:Date.now(),id:s.id,n:s.n,sy:s.s,ex:s.ex,setup:pl.setup,sh:pl.short?1:0,en:pl.en,st:pl.st,t1:pl.t1,q:z?z.q:0,d:new Date().toISOString().slice(0,10),note:"",cl:null});saveJr()}
 function closeT(k){JR.forEach(function(t){if(t.k===k&&!t.cl){var s=DATA.stocks.filter(function(x){return x.id===t.id})[0];if(s)t.cl={px:s.p,d:new Date().toISOString().slice(0,10)}}});saveJr();render()}
 function jcard(t){var s=DATA.stocks.filter(function(x){return x.id===t.id})[0],px=t.cl?t.cl.px:s?s.p:null,rk=Math.abs(t.en-t.st)||1,d=px===null?null:t.sh?t.en-px:px-t.en,
@@ -473,12 +506,12 @@ function dark(){var r=document.documentElement.getAttribute("data-theme");return
 function lab(){th.textContent=dark()?"Light":"Dark"}
 th.onclick=function(){document.documentElement.setAttribute("data-theme",dark()?"light":"dark");lab()};
 lab();renderBar();render();loadAll();
-var cwEl=document.createElement("div");cwEl.id="cw";cwEl.className="cw";cwEl.hidden=true;document.body.appendChild(cwEl);
+var cwEl=document.createElement("div");cwEl.id="cw";cwEl.className="cw";cwEl.hidden=true;document.body.appendChild(cwEl);var gsEl=document.createElement("div");gsEl.id="gsheet";gsEl.className="cw";gsEl.hidden=true;document.body.appendChild(gsEl);
 var ap=document.getElementById("app");ap.addEventListener("input",function(e){if(e.target.id==="cap"||e.target.id==="rk")calc()});
 ap.addEventListener("click",function(e){var z=e.target.closest("[data-zoom]");if(z){var p=z.dataset.zoom.split("|");openCw(p[0],p[1])}});
 ap.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.zoom)e.target.click()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape")closeCw()});
-ap.addEventListener("click",function(e){var b=e.target.closest("[data-pick]");if(b){e.preventDefault();togg(b.dataset.pick);upd(b);navs(decodeURIComponent(location.hash.slice(1)))}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeCw();closeGS()}});
+ap.addEventListener("click",function(e){var b=e.target.closest("[data-pick]");if(b){e.preventDefault();openGS(b.dataset.pick,b)}});
 window.addEventListener("hashchange",function(){if(!backing&&prevH!==location.hash){trail.push(prevH);if(trail.length>40)trail.shift()}backing=false;prevH=location.hash});
 var bar=document.getElementById("bar");bar.addEventListener("click",function(e){var c=e.target.closest("[data-sel]");if(c){fltOpen=true;toggSel(c.dataset.sel);return}if(e.target.closest("#rf"))doRefresh()});
 ap.addEventListener("click",function(e){var x;if(e.target.closest("[data-back]")){goBack();return}
